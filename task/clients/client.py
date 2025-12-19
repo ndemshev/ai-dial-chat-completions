@@ -19,6 +19,10 @@ class DialClient(BaseClient):
         #   - base_url=DIAL_ENDPOINT
         #   - api_key=self._api_key
 
+        self._client = Dial(base_url=DIAL_ENDPOINT, api_key=self._api_key )
+
+        self._async_client = AsyncDial(base_url=DIAL_ENDPOINT, api_key=self._api_key )
+
     def get_completion(self, messages: list[Message]) -> Message:
         #TODO:
         # 1. Create chat completions with client (client.chat.completions.create) with such params:
@@ -28,8 +32,18 @@ class DialClient(BaseClient):
         #       -> check if message is present in `choices[0]`
         #           -> print message content and return message with assistant role and message content
         # 3. If choices are not present then raise Exception("No choices in response found")
-        raise NotImplementedError
-
+        response = self._client.chat.completions.create(
+            deployment_name=self._deployment_name,
+            stream=False,
+            messages=[msg.to_dict() for msg in messages]
+        )
+        if 'choices' in response and len(response['choices']) > 0:
+            message = response['choices'][0].get('message')
+            if message:
+                print(message['content'])
+                return Message(role=Role.AI, content=message['content']) 
+        raise Exception("No choices in response found")
+    
     async def stream_completion(self, messages: list[Message]) -> Message:
         #TODO:
         # 1. Create chat completions with client (async_client.chat.completions.create) with such params:
@@ -44,4 +58,18 @@ class DialClient(BaseClient):
         #               -> print(delta.content, end='') and add content to `contents` array
         # 5. Print empty row `print()` (it will represent the end of streaming and in console we will print input from a new line)
         # 6. Return Message with assistant role and message content (`''.join(contents)`)
-        raise NotImplementedError
+        chunks = await self._async_client.chat.completions.create(
+            deployment_name=self._deployment_name,
+            messages=[msg.to_dict() for msg in messages],
+            stream=True
+        )
+        contents = []
+        async for chunk in chunks:
+            if 'choices' in chunk and len(chunk['choices']) > 0:
+                delta = chunk['choices'][0].get('delta')
+                if delta and 'content' in delta:
+                    print(delta['content'], end='')
+                    contents.append(delta['content'])       
+        print()
+        return Message(role=Role.AI, content=''.join(contents))       
+        

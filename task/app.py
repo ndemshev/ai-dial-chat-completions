@@ -1,6 +1,7 @@
 import asyncio
 
 from task.clients.client import DialClient
+from task.clients.custom_client import CustomDialClient
 from task.constants import DEFAULT_SYSTEM_PROMPT
 from task.models.conversation import Conversation
 from task.models.message import Message
@@ -26,9 +27,22 @@ async def start(stream: bool) -> None:
     # 8. Add generated message to history
     # 9. Test it with DialClient and CustomDialClient
     # 10. In CustomDialClient add print of whole request and response to see what you send and what you get in response
-    raise NotImplementedError
-
-
-asyncio.run(
-    start(True)
-)
+    dial_client = DialClient(deployment_name="gpt-4o")
+    custom_client = CustomDialClient(deployment_name="gpt-4o")
+    conversation = Conversation()
+    system_prompt = input("Enter system prompt (or press Enter to use default): ").strip()  
+    if not system_prompt:
+        system_prompt = DEFAULT_SYSTEM_PROMPT
+    conversation.add_message(Message(role=Role.SYSTEM, content=system_prompt))  
+    print("Type your question or 'exit' to quit.")
+    while True:
+        user_input = input("User: ").strip()
+        if user_input.lower() == "exit":
+            break
+        conversation.add_message(Message(role=Role.USER, content=user_input))
+        if stream:
+            ai_message = await custom_client.stream_completion(conversation.messages)
+        else:
+            ai_message = dial_client.get_completion(conversation.messages)
+        conversation.add_message(ai_message) 
+    asyncio.run(start(True))
