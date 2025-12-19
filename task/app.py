@@ -44,5 +44,8 @@ async def start(stream: bool) -> None:
             ai_message = await custom_client.stream_completion(conversation.messages)
         else:
             ai_message = dial_client.get_completion(conversation.messages)
-        conversation.add_message(ai_message) 
+        conversation.add_message(ai_message)
+
+
+if __name__ == "__main__":
     asyncio.run(start(True))

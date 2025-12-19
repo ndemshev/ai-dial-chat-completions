@@ -8,9 +8,8 @@ from task.models.message import Message
 from task.models.role import Role
 
 
-class DialClient:
+class CustomDialClient(BaseClient):
     _endpoint: str
-    _api_key: str
 
     def __init__(self, deployment_name: str):
         super().__init__(deployment_name)
